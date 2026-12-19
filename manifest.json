@@ -1,7 +1,7 @@
 {
   "name": "Rørvig kontrolpanel",
   "short_name": "Rørvig",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#f5f5f7",
   "theme_color": "#f5f5f7",
   "icons": [
