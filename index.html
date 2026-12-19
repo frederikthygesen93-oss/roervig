@@ -5,10 +5,7 @@
 <title>Rørvig</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rørvig">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f5f7">
 <link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="ikon-32.png">
@@ -16,13 +13,12 @@
 <link rel="manifest" href="manifest.json">
 <style>
 html,body{margin:0;height:100%;background:#f5f5f7;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#1d1d1f}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#f5f5f7}
 main{max-width:420px;margin:0 auto;padding:48px 22px;text-align:center}
 main img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 h1{font-size:22px;margin:18px 0 6px}
 p{color:#6e6e73;line-height:1.45;margin:0 0 18px}
 input{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border:1px solid #d2d2d7;border-radius:12px;background:#fff}
-button{margin-top:12px;font:inherit;font-weight:600;color:#fff;background:#0a84ff;border:0;border-radius:999px;padding:12px 26px}
+button,.knap{display:inline-block;text-decoration:none;margin-top:12px;font:inherit;font-weight:600;color:#fff;background:#0a84ff;border:0;border-radius:999px;padding:12px 26px}
 #fejl{color:#d70015;min-height:1.4em;margin-top:10px}
 </style>
 </head>
@@ -32,12 +28,21 @@ button{margin-top:12px;font:inherit;font-weight:600;color:#fff;background:#0a84f
   <h1>Rørvig</h1>
   <p>Indsæt dit personlige link til kontrolpanelet. Bagefter kan du lægge siden på hjemmeskærmen.</p>
   <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec?k=…">
-  <button id="ok" type="button">Åbn panelet</button>
+  <button id="ok" type="button">Gem link</button>
   <div id="fejl"></div>
+</main>
+<main id="klar" hidden>
+  <img src="ikon-180.png" alt="">
+  <h1>Linket er gemt</h1>
+  <p><b>Bliv på denne side</b>, og læg den på hjemmeskærmen nu: tryk på Del-knappen og vælg "Føj til hjemmeskærm".</p>
+  <p>Næste gang du trykker på ikonet, åbner kontrolpanelet med det samme.</p>
+  <a id="aabn" class="knap" href="#">Åbn panelet nu</a>
+  <p style="margin-top:22px"><a id="skift" href="?opsaet=1">Skift link</a></p>
 </main>
 <script>
 // Siden indeholder ingen nøgle. Linket til panelet ligger kun i adressen (efter #)
 // og på din egen enhed, så siden kan ligge offentligt.
+// Åbnes siden fra hjemmeskærmen, sender den straks videre til panelet.
 (function () {
   var GEM = "roervig-panel";
   function gyldig(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?[\w=&.%~-]*$/.test(u || ""); }
@@ -48,22 +53,18 @@ button{margin-top:12px;font:inherit;font-weight:600;color:#fff;background:#0a84f
     return gyldig(h) ? h : "";
   }
   function gemt() { try { var u = localStorage.getItem(GEM); return gyldig(u) ? u : ""; } catch (e) { return ""; } }
-  function vis(u) {
-    try { localStorage.setItem(GEM, u); } catch (e) {}
-    if (fraAdresse() !== u) history.replaceState(null, "", "#" + encodeURIComponent(u));
-    var f = document.createElement("iframe");
-    f.title = "Kontrolpanel";
-    f.src = u;
-    document.getElementById("start").hidden = true;
-    document.body.appendChild(f);
-  }
-  var u = fraAdresse() || gemt();
-  if (u) { vis(u); return; }
-  document.getElementById("start").hidden = false;
+  var opsaet = /[?&]opsaet=1/.test(location.search);
+  var u = fraAdresse() || (opsaet ? "" : gemt());
+  if (u && !opsaet) { location.replace(u); return; }
+  function vis(id) { document.getElementById("start").hidden = id !== "start"; document.getElementById("klar").hidden = id !== "klar"; }
+  vis("start");
   function gaa() {
     var v = document.getElementById("link").value.trim();
     if (!gyldig(v)) { document.getElementById("fejl").textContent = "Det ligner ikke et link til panelet. Det skal ende på /exec?k=…"; return; }
-    vis(v);
+    try { localStorage.setItem(GEM, v); } catch (e) {}
+    history.replaceState(null, "", location.pathname + "#" + encodeURIComponent(v));
+    document.getElementById("aabn").href = v;
+    vis("klar");
   }
   document.getElementById("ok").addEventListener("click", gaa);
   document.getElementById("link").addEventListener("keydown", function (e) { if (e.key === "Enter") gaa(); });
